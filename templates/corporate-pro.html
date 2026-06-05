@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitScope Report — Corporate Pro</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+:root {
+  --bg: #0f172a; --surface: #1e293b; --surface2: #334155;
+  --text: #f1f5f9; --text2: #94a3b8; --text3: #64748b;
+  --accent: #38bdf8; --accent2: #818cf8; --accent3: #34d399;
+  --green: #4ade80; --red: #fb7185; --yellow: #fbbf24;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.6;
+}
+.container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+/* Header - Corporate Style */
+header {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  border: 1px solid var(--surface2);
+  border-radius: 16px;
+  padding: 2.5rem;
+  margin-bottom: 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+header h1 { font-size: 1.8rem; font-weight: 700; }
+header h1 span { color: var(--accent); }
+header .meta { color: var(--text2); font-size: 0.9rem; text-align: right; }
+header .meta div { margin: 2px 0; }
+/* KPI Cards */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--surface2);
+  border-radius: 12px;
+  padding: 1.5rem;
+  transition: all 0.3s;
+}
+.kpi-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.kpi-card .label { color: var(--text2); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.kpi-card .value { font-size: 2rem; font-weight: 700; margin: 0.25rem 0; }
+.kpi-card .change { font-size: 0.8rem; color: var(--text3); }
+.kpi-card .value.accent { color: var(--accent); }
+.kpi-card .value.green { color: var(--green); }
+.kpi-card .value.purple { color: var(--accent2); }
+/* Charts */
+.chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+@media (max-width: 768px) { .chart-row { grid-template-columns: 1fr; } }
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--surface2);
+  border-radius: 12px;
+  padding: 1.5rem;
+}
+.chart-card h3 { font-size: 1rem; color: var(--text2); margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.chart-card.full { grid-column: 1 / -1; }
+/* Tables */
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; padding: 0.75rem 1rem; color: var(--text2); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--surface2); }
+td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--surface2); font-size: 0.9rem; }
+tr:hover { background: rgba(56,189,248,0.05); }
+code { background: var(--surface2); padding: 2px 6px; border-radius: 4px; font-size: 0.85em; }
+.footer { text-align: center; padding: 2rem 0; color: var(--text3); font-size: 0.85rem; border-top: 1px solid var(--surface2); margin-top: 2rem; }
+.footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+  <div>
+    <h1>📊 <span>GitScope</span> Report</h1>
+    <p style="color:var(--text2);margin-top:4px">Corporate Edition</p>
+  </div>
+  <div class="meta">
+    <div>📅 Generated: <strong id="reportDate">Loading...</strong></div>
+    <div>📂 Repository: <strong id="repoName">Loading...</strong></div>
+  </div>
+</header>
+
+<div class="kpi-grid" id="kpiGrid">
+  <div class="kpi-card"><div class="label">Total Commits</div><div class="value accent" id="totalCommits">—</div></div>
+  <div class="kpi-card"><div class="label">Contributors</div><div class="value purple" id="totalAuthors">—</div></div>
+  <div class="kpi-card"><div class="label">Files Changed</div><div class="value green" id="totalFiles">—</div></div>
+  <div class="kpi-card"><div class="label">Active Days</div><div class="value" id="activeDays" style="color:var(--yellow)">—</div></div>
+</div>
+
+<div class="chart-row">
+  <div class="chart-card full"><h3>📈 Contribution Timeline</h3><canvas id="timelineChart"></canvas></div>
+</div>
+
+<div class="chart-row">
+  <div class="chart-card"><h3>👥 Commits by Author</h3><canvas id="authorChart"></canvas></div>
+  <div class="chart-card"><h3>🕐 Hourly Activity</h3><canvas id="hourlyChart"></canvas></div>
+</div>
+
+<div class="chart-row">
+  <div class="chart-card"><h3>📅 Day of Week</h3><canvas id="dayChart"></canvas></div>
+  <div class="chart-card"><h3>🏆 Streaks</h3><canvas id="streakChart"></canvas></div>
+</div>
+
+<div class="chart-card" style="margin-bottom:2rem">
+  <h3>📁 Top Files Changed</h3>
+  <table><thead><tr><th>#</th><th>File</th><th>Changes</th></tr></thead>
+  <tbody id="filesTable"></tbody></table>
+</div>
+
+<div class="chart-card" style="margin-bottom:2rem">
+  <h3>👥 Contributor Breakdown</h3>
+  <table><thead><tr><th>Author</th><th>Commits</th><th>Additions</th><th>Deletions</th><th>First Commit</th><th>Last Commit</th></tr></thead>
+  <tbody id="authorsTable"></tbody></table>
+</div>
+
+<div class="footer">
+  <p>Generated by <a href="https://github.com/promptpolish-ai/gitscope">GitScope</a> · Corporate Pro Template</p>
+  <p style="margin-top:4px"><a href="https://ko-fi.com/gitscope">☕ Support on Ko-fi</a></p>
+</div>
+</div>
+
+<script>
+function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+document.getElementById('reportDate').textContent = new Date().toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+// Sample data for preview
+const sampleStats = {
+  totalCommits: 847, totalAuthors: 12, totalFiles: 143, activeDays: 156,
+  commitsByWeek: Array.from({length:24}, (_,i) => ({week: `W${i+1}`, count: Math.floor(20 + Math.random() * 40)})),
+  commitsByHour: Array.from({length:24}, (_,i) => ({hour: i, count: Math.floor(Math.random() * 15)})),
+  commitsByDay: [{day:'Mon',count:45},{day:'Tue',count:62},{day:'Wed',count:58},{day:'Thu',count:51},{day:'Fri',count:38},{day:'Sat',count:12},{day:'Sun',count:8}],
+  commitsByAuthor: {
+    'Alice Martinez': {count:245,additions:12450,deletions:3200,firstCommit:'2025-01-15',lastCommit:'2026-06-01'},
+    'Bob Chen': {count:198,additions:8900,deletions:2100,firstCommit:'2025-02-01',lastCommit:'2026-06-03'},
+    'Carlos Ruiz': {count:167,additions:7600,deletions:1800,firstCommit:'2025-03-10',lastCommit:'2026-05-28'},
+    'Diana Park': {count:134,additions:5400,deletions:1200,firstCommit:'2025-04-01',lastCommit:'2026-06-02'},
+    'Elena Torres': {count:103,additions:4200,deletions:950,firstCommit:'2025-05-15',lastCommit:'2026-05-30'}
+  },
+  topFiles: [
+    {file:'src/core/processor.ts',count:87},{file:'src/api/routes.ts',count:65},{file:'src/utils/helpers.ts',count:54},
+    {file:'tests/integration.test.ts',count:48},{file:'src/components/Header.tsx',count:42},{file:'src/store/index.ts',count:38},
+    {file:'docs/API.md',count:35},{file:'package.json',count:31},{file:'src/styles/global.css',count:28},{file:'Dockerfile',count:24}
+  ]
+};
+
+const s = sampleStats;
+document.getElementById('totalCommits').textContent = s.totalCommits.toLocaleString();
+document.getElementById('totalAuthors').textContent = s.totalAuthors;
+document.getElementById('totalFiles').textContent = s.totalFiles;
+document.getElementById('activeDays').textContent = s.activeDays;
+
+new Chart(document.getElementById('timelineChart'), {
+  type: 'line',
+  data: { labels: s.commitsByWeek.map(w=>w.week), datasets: [{ label:'Commits', data: s.commitsByWeek.map(w=>w.count), borderColor:'#38bdf8', backgroundColor:'rgba(56,189,248,0.1)', fill:true, tension:0.4 }] },
+  options: { responsive:true, plugins: { legend:{display:false} }, scales: { x:{ticks:{color:'#64748b'}}, y:{ticks:{color:'#64748b'}} } }
+});
+
+new Chart(document.getElementById('authorChart'), {
+  type: 'bar',
+  data: { labels: Object.keys(s.commitsByAuthor), datasets: [{ label:'Commits', data: Object.values(s.commitsByAuthor).map(a=>a.count), backgroundColor:['#38bdf8','#818cf8','#34d399','#fbbf24','#fb7185'] }] },
+  options: { responsive:true, plugins: { legend:{display:false} }, scales: { x:{ticks:{color:'#64748b'}}, y:{ticks:{color:'#64748b'}} } }
+});
+
+new Chart(document.getElementById('hourlyChart'), {
+  type: 'bar',
+  data: { labels: s.commitsByHour.map(h=>`${h.hour}h`), datasets: [{ label:'Commits', data: s.commitsByHour.map(h=>h.count), backgroundColor:'rgba(129,140,248,0.6)', borderColor:'#818cf8', borderWidth:1 }] },
+  options: { responsive:true, plugins: { legend:{display:false} }, scales: { x:{ticks:{color:'#64748b'}}, y:{ticks:{color:'#64748b'}} } }
+});
+
+new Chart(document.getElementById('dayChart'), {
+  type: 'doughnut',
+  data: { labels: s.commitsByDay.map(d=>d.day), datasets: [{ data: s.commitsByDay.map(d=>d.count), backgroundColor:['#38bdf8','#818cf8','#34d399','#fbbf24','#fb7185','#a78bfa','#f472b6'] }] },
+  options: { responsive:true, plugins: { legend:{position:'right',labels:{color:'#94a3b8'}} } }
+});
+
+new Chart(document.getElementById('streakChart'), {
+  type: 'bar',
+  data: { labels: ['Best Streak','Current Streak','Avg Streak'], datasets: [{ label:'Days', data: [42, 12, 8], backgroundColor:['#34d399','#38bdf8','#818cf8'] }] },
+  options: { responsive:true, plugins: { legend:{display:false} }, scales: { x:{ticks:{color:'#64748b'}}, y:{ticks:{color:'#64748b',beginAtZero:true}} } }
+});
+
+document.getElementById('filesTable').innerHTML = s.topFiles.map((f,i) => `<tr><td>${i+1}</td><td><code>${escHtml(f.file)}</code></td><td>${f.count}</td></tr>`).join('');
+
+const sortedA = Object.entries(s.commitsByAuthor).sort((a,b) => b[1].count - a[1].count);
+document.getElementById('authorsTable').innerHTML = sortedA.map(([name, data]) => `<tr>
+  <td><strong>${escHtml(name)}</strong></td>
+  <td>${data.count}</td>
+  <td style="color:var(--green)">+${data.additions.toLocaleString()}</td>
+  <td style="color:var(--red)">-${data.deletions.toLocaleString()}</td>
+  <td>${data.firstCommit}</td>
+  <td>${data.lastCommit}</td>
+</tr>`).join('');
+</script>
+</body>
+</html>
